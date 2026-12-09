@@ -15,8 +15,8 @@ const MapView = ({
   // 카카오 지도 객체
   const mapInstanceRef = useRef(null)
 
-  // 장소 정보창
-  const infoRef = useRef(null)
+  // 커스텀 정보창
+  const overlayRef = useRef(null)
 
   // 생성한 마커 저장
   const markersRef = useRef(new Map())
@@ -39,13 +39,11 @@ const MapView = ({
 
       const options = {
 
-        // 서울시청 중심 좌표
         center: new kakao.maps.LatLng(
           37.5665,
           126.9780
         ),
 
-        // 지도 확대 단계
         level: 5
 
       }
@@ -58,9 +56,14 @@ const MapView = ({
       mapInstanceRef.current = map
 
 
-      // 마커 클릭 시 표시할 정보창
-      infoRef.current = new kakao.maps.InfoWindow({
-        zIndex: 1
+      // 커스텀 오버레이 생성
+      overlayRef.current = new kakao.maps.CustomOverlay({
+
+        clickable: true,
+        xAnchor: 0.5,
+        yAnchor: 1,
+        zIndex: 10
+
       })
 
     }
@@ -76,7 +79,11 @@ const MapView = ({
     observer.observe(mapRef.current)
 
     return () => {
+
       observer.disconnect()
+
+      overlayRef.current?.setMap(null)
+
     }
 
   }, [ready, error])
@@ -101,8 +108,9 @@ const MapView = ({
     // 생성된 마커 저장
     const entries = new Map()
 
-    // 기존 정보창 닫기
-    infoRef.current?.close()
+
+    // 기존 정보창 제거
+    overlayRef.current?.setMap(null)
 
 
     // 검색된 간식 데이터 반복
@@ -126,9 +134,11 @@ const MapView = ({
 
       // 카카오 지도 마커 생성
       const marker = new kakao.maps.Marker({
+
         map: map,
         position: position,
         title: spot.name
+
       })
 
 
@@ -158,6 +168,7 @@ const MapView = ({
 
     }
 
+
     markersRef.current = entries
 
     map.relayout()
@@ -186,10 +197,10 @@ const MapView = ({
     }
 
 
-    // 검색 결과가 변경되면 기존 마커 제거
+    // 검색 결과 변경 시 기존 마커 제거
     return () => {
 
-      infoRef.current?.close()
+      overlayRef.current?.setMap(null)
 
       for (const { marker, listener } of entries.values()) {
 
@@ -211,19 +222,19 @@ const MapView = ({
 
 
   // =========================
-  // 3. 선택한 장소 표시
+  // 3. 선택한 장소 정보창 표시
   // =========================
 
   useEffect(() => {
 
     const map = mapInstanceRef.current
-    const info = infoRef.current
+    const overlay = overlayRef.current
 
-    if (!ready || !map || !info || error) return
+    if (!ready || !map || !overlay || error) return
 
 
-    // 기존 정보창 닫기
-    info.close()
+    // 기존 정보창 제거
+    overlay.setMap(null)
 
     if (!selectedSpot) return
 
@@ -237,70 +248,200 @@ const MapView = ({
 
 
     // =========================
-    // 정보창 내용 생성
+    // 정보창 바깥 영역
+    // =========================
+
+    const wrapper = document.createElement('div')
+
+    wrapper.style.cssText = `
+      position: relative;
+      width: 220px;
+      max-width: calc(100vw - 48px);
+      padding-bottom: 38px;
+      box-sizing: border-box;
+    `
+
+
+    // =========================
+    // 정보창 네모 상자
     // =========================
 
     const content = document.createElement('div')
 
     content.style.cssText = `
-      padding: 10px 12px;
-      min-width: 180px;
-      max-width: 240px;
-      font-size: 12px;
-      white-space: normal;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+
+      width: 100%;
+      height: auto;
+      min-width: 0;
+
+      padding: 12px 14px;
+      box-sizing: border-box;
+
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.10);
+
       color: #0f172a;
+      font-size: 12px;
+      line-height: 1.6;
+
+      white-space: normal;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
     `
 
 
+    // =========================
     // 가게 이름
+    // =========================
+
     const name = document.createElement('strong')
 
     name.textContent = selectedSpot.name
 
+    name.style.cssText = `
+      display: block;
+      width: 100%;
+      min-width: 0;
 
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.5;
+      color: #0f172a;
+
+      white-space: normal;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    `
+
+
+    // =========================
     // 가게 주소
+    // =========================
+
     const address = document.createElement('div')
 
-    address.textContent = selectedSpot.detail
+    address.textContent = selectedSpot.detail || ''
 
-    address.style.marginTop = '4px'
+    address.style.cssText = `
+      display: block;
+      width: 100%;
+      min-width: 0;
+
+      font-size: 12px;
+      line-height: 1.6;
+      color: #64748b;
+
+      white-space: normal;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    `
 
 
+    // =========================
     // 간식 종류
+    // =========================
+
     const category = document.createElement('div')
 
-    category.textContent = selectedSpot.category
+    category.textContent =
+      selectedSpot.categories?.join(' · ') ||
+      selectedSpot.category ||
+      ''
 
-    category.style.marginTop = '4px'
+    category.style.cssText = `
+      display: block;
+      width: 100%;
+      min-width: 0;
+
+      font-size: 11px;
+      line-height: 1.5;
+      color: #475569;
+
+      white-space: normal;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    `
 
 
+    // =========================
+    // 정보창 하단 화살표
+    // =========================
+
+    const arrow = document.createElement('div')
+
+    arrow.style.cssText = `
+      position: absolute;
+
+      left: 50%;
+      bottom: -5px;
+
+      width: 9px;
+      height: 9px;
+
+      background-color: #ffffff;
+
+      border-right: 1px solid #cbd5e1;
+      border-bottom: 1px solid #cbd5e1;
+
+      transform: translateX(-50%) rotate(45deg);
+
+      box-sizing: border-box;
+    `
+
+
+    // =========================
     // 정보창 내용 추가
+    // =========================
+
     content.append(
       name,
       address,
-      category
+      category,
+      arrow
     )
 
-    info.setContent(content)
+    wrapper.appendChild(content)
+
+
+    // 커스텀 오버레이에 내용 전달
+    overlay.setContent(wrapper)
+
+
+    // 선택한 마커 위치
+    const position = entry.marker.getPosition()
+
+
+    // 정보창 위치 설정
+    overlay.setPosition(position)
 
 
     // 선택한 장소로 지도 이동
-    map.panTo(
-      entry.marker.getPosition()
-    )
+    map.panTo(position)
 
 
-    // 마커 위에 정보창 열기
-    info.open(
-      map,
-      entry.marker
-    )
+    // 지도 위에 정보창 표시
+    overlay.setMap(map)
 
-  }, [ready, error, selectedSpot, spots])
+
+    // 선택한 장소 변경 시 정보창 제거
+    return () => {
+
+      overlay.setMap(null)
+
+    }
+
+  }, [ready, error, selectedSpot, spots, onSelect])
 
 
   // =========================
-  // 지도 오류 처리
+  // 4. 지도 오류 처리
   // =========================
 
   if (error) {
@@ -343,9 +484,6 @@ const MapView = ({
         </div>
 
       )}
-
-
-      {/* 검색 결과가 없는 경우 */}
 
       {ready && spots.length === 0 && (
 
