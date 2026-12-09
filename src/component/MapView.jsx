@@ -1,7 +1,213 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import useKakaoLoader from '../hooks/useKakaoLoader'
+import { useFavoritesContext } from '../contexts/FavoritesContext'
 
 const EMPTY = []
+
+const HEART_PATH =
+  'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z'
+
+const HeartIcon = ({ filled = false, size = 20 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox='0 0 24 24'
+    fill={filled ? 'currentColor' : 'none'}
+    stroke='currentColor'
+    strokeWidth='1.8'
+    strokeLinecap='round'
+    strokeLinejoin='round'
+    aria-hidden='true'
+  >
+    <path d={HEART_PATH} />
+  </svg>
+)
+
+const CloseIcon = ({ size = 16 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox='0 0 24 24'
+    fill='none'
+    stroke='currentColor'
+    strokeWidth='1.8'
+    strokeLinecap='round'
+    strokeLinejoin='round'
+    aria-hidden='true'
+  >
+    <path d='m6 6 12 12M18 6 6 18' />
+  </svg>
+)
+
+const createFavoriteBadge = () => {
+
+  const wrapper = document.createElement('div')
+
+  wrapper.style.cssText = `
+    position: relative;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  `
+
+  const badge = document.createElement('div')
+
+  badge.style.cssText = `
+    position: absolute;
+    left: 5px;
+    bottom: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 19px;
+    height: 19px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 50%;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+    pointer-events: none;
+    box-sizing: border-box;
+  `
+
+  badge.innerHTML = `
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill="#f43f5e"
+      stroke="#f43f5e"
+      stroke-width="1.8"
+      stroke-linejoin="round"
+    >
+      <path d="${HEART_PATH}" />
+    </svg>
+  `
+
+  wrapper.appendChild(badge)
+
+  return wrapper
+}
+
+const SpotInfo = ({ spot, favorite, onToggle, onClose }) => {
+
+  const categories = Array.isArray(spot.categories)
+    ? spot.categories
+    : spot.category
+      ? [spot.category]
+      : []
+
+  return (
+
+    <div className='w-[240px] max-w-[calc(100vw-48px)] pb-10 whitespace-normal'>
+
+      <div className='relative w-full rounded-xl border border-slate-200 bg-white p-3.5 shadow-lg'>
+
+        <div className='flex min-w-0 items-start justify-between gap-2'>
+
+          <h3 className='min-w-0 flex-1 wrap-anywhere pt-1 text-sm font-semibold leading-relaxed text-slate-900'>
+
+            {spot.name}
+
+            {spot.branch && ` ${spot.branch}`}
+
+          </h3>
+
+          <div className='-mr-1 -mt-1 flex shrink-0 items-center gap-0.5'>
+
+            <button
+              type='button'
+              aria-pressed={favorite}
+              aria-label={
+                favorite
+                  ? '즐겨찾기 해제'
+                  : '즐겨찾기 추가'
+              }
+              title={
+                favorite
+                  ? '즐겨찾기 해제'
+                  : '즐겨찾기 추가'
+              }
+              onClick={e => {
+                e.stopPropagation()
+                onToggle()
+              }}
+              className={`grid h-8 w-8 cursor-pointer place-items-center rounded-lg transition duration-200 active:scale-90 ${
+                favorite
+                  ? 'text-rose-500 hover:bg-rose-50'
+                  : 'text-slate-400 hover:bg-slate-100 hover:text-rose-500'
+              }`}
+            >
+
+              <HeartIcon
+                filled={favorite}
+                size={19}
+              />
+
+            </button>
+
+            <button
+              type='button'
+              aria-label='정보창 닫기'
+              title='닫기'
+              onClick={e => {
+                e.stopPropagation()
+                onClose()
+              }}
+              className='grid h-7 w-7 cursor-pointer place-items-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700'
+            >
+
+              <CloseIcon size={15} />
+
+            </button>
+
+          </div>
+
+        </div>
+
+        <p className='mt-1.5 wrap-anywhere text-xs leading-relaxed text-slate-500'>
+
+          {spot.detail || '주소 정보 없음'}
+
+        </p>
+
+        {categories.length > 0 && (
+
+          <div className='mt-3 flex flex-wrap items-center gap-1.5'>
+
+            {categories.map(c => (
+
+              <span
+                key={c}
+                className='max-w-full wrap-anywhere rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600'
+              >
+
+                {c}
+
+              </span>
+
+            ))}
+
+            {spot.type === 'street' && (
+
+              <span className='rounded-md bg-blue-50 px-2 py-1 text-[11px] font-medium text-blue-600'>
+                거리가게
+              </span>
+
+            )}
+
+          </div>
+
+        )}
+
+        <div className='absolute -bottom-[5px] left-1/2 h-[9px] w-[9px] -translate-x-1/2 rotate-45 border-b border-r border-slate-200 bg-white' />
+
+      </div>
+
+    </div>
+
+  )
+}
 
 const MapView = ({
   spots = EMPTY,
@@ -9,25 +215,22 @@ const MapView = ({
   onSelect
 }) => {
 
-  // 지도 DOM 요소
+  const { isFavorite, toggle } = useFavoritesContext()
+
   const mapRef = useRef(null)
-
-  // 카카오 지도 객체
   const mapInstanceRef = useRef(null)
-
-  // 커스텀 정보창
+  const markersRef = useRef(new Map())
   const overlayRef = useRef(null)
 
-  // 생성한 마커 저장
-  const markersRef = useRef(new Map())
+  const [overlayContent] = useState(() =>
+    document.createElement('div')
+  )
 
-  // 카카오 SDK 로딩 상태
-  const [ready, error] = useKakaoLoader()
+  const loader = useKakaoLoader()
 
-
-  // =========================
-  // 1. 카카오 지도 생성
-  // =========================
+  const [ready, error] = Array.isArray(loader)
+    ? loader
+    : [loader.ready, loader.error]
 
   useEffect(() => {
 
@@ -37,39 +240,27 @@ const MapView = ({
 
     if (!mapInstanceRef.current) {
 
-      const options = {
-
-        center: new kakao.maps.LatLng(
-          37.5665,
-          126.9780
-        ),
-
-        level: 5
-
-      }
-
-      const map = new kakao.maps.Map(
+      mapInstanceRef.current = new kakao.maps.Map(
         mapRef.current,
-        options
+        {
+          center: new kakao.maps.LatLng(
+            37.5665,
+            126.9780
+          ),
+          level: 7
+        }
       )
 
-      mapInstanceRef.current = map
-
-
-      // 커스텀 오버레이 생성
       overlayRef.current = new kakao.maps.CustomOverlay({
-
+        content: overlayContent,
         clickable: true,
         xAnchor: 0.5,
         yAnchor: 1,
-        zIndex: 10
-
+        zIndex: 20
       })
 
     }
 
-
-    // 화면 크기에 맞게 지도 크기 변경
     const map = mapInstanceRef.current
 
     const observer = new ResizeObserver(() => {
@@ -79,74 +270,67 @@ const MapView = ({
     observer.observe(mapRef.current)
 
     return () => {
-
       observer.disconnect()
-
       overlayRef.current?.setMap(null)
-
     }
 
-  }, [ready, error])
-
-
-  // =========================
-  // 2. 간식 위치 마커 생성
-  // =========================
+  }, [ready, error, overlayContent])
 
   useEffect(() => {
 
     const map = mapInstanceRef.current
 
-    if (!ready || !map || error) return
+    if (!ready || error || !map) return
 
     const { kakao } = window
 
-
-    // 모든 마커를 포함하는 지도 영역
+    const entries = new Map()
     const bounds = new kakao.maps.LatLngBounds()
 
-    // 생성된 마커 저장
-    const entries = new Map()
-
-
-    // 기존 정보창 제거
     overlayRef.current?.setMap(null)
 
-
-    // 검색된 간식 데이터 반복
     for (const spot of spots) {
 
-      // 위도와 경도 확인
+      if (spot.lat == null || spot.lng == null) {
+        continue
+      }
+
+      const lat = Number(spot.lat)
+      const lng = Number(spot.lng)
+
       if (
-        !Number.isFinite(spot.lat) ||
-        !Number.isFinite(spot.lng)
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lng) ||
+        Math.abs(lat) > 90 ||
+        Math.abs(lng) > 180
       ) {
         continue
       }
 
-
-      // 위치 좌표 설정
       const position = new kakao.maps.LatLng(
-        spot.lat,
-        spot.lng
+        lat,
+        lng
       )
 
-
-      // 카카오 지도 마커 생성
       const marker = new kakao.maps.Marker({
-
-        map: map,
-        position: position,
-        title: spot.name
-
+        position,
+        map,
+        title: spot.name,
+        clickable: true
       })
 
+      const favoriteBadge =
+        new kakao.maps.CustomOverlay({
+          position,
+          content: createFavoriteBadge(),
+          xAnchor: 0.5,
+          yAnchor: 1,
+          clickable: false,
+          zIndex: 5
+        })
 
-      // 마커 클릭 이벤트
       const listener = () => {
-
         onSelect?.(spot.id)
-
       }
 
       kakao.maps.event.addListener(
@@ -155,62 +339,53 @@ const MapView = ({
         listener
       )
 
-
-      // 마커 저장
       entries.set(spot.id, {
+        spot,
         marker,
+        favoriteBadge,
         listener
       })
 
-
-      // 지도 영역에 위치 추가
       bounds.extend(position)
 
     }
-
 
     markersRef.current = entries
 
     map.relayout()
 
-
-    // 마커가 하나일 경우
     if (entries.size === 1) {
 
-      const firstMarker =
-        entries.values().next().value.marker
+      const first =
+        entries.values().next().value
 
       map.setCenter(
-        firstMarker.getPosition()
+        first.marker.getPosition()
       )
 
       map.setLevel(4)
 
-    }
-
-
-    // 마커가 여러 개일 경우
-    else if (entries.size > 1) {
+    } else if (entries.size > 1) {
 
       map.setBounds(bounds)
 
     }
 
-
-    // 검색 결과 변경 시 기존 마커 제거
     return () => {
 
       overlayRef.current?.setMap(null)
 
-      for (const { marker, listener } of entries.values()) {
+      for (const entry of entries.values()) {
 
         kakao.maps.event.removeListener(
-          marker,
+          entry.marker,
           'click',
-          listener
+          entry.listener
         )
 
-        marker.setMap(null)
+        entry.marker.setMap(null)
+
+        entry.favoriteBadge.setMap(null)
 
       }
 
@@ -220,274 +395,135 @@ const MapView = ({
 
   }, [ready, error, spots, onSelect])
 
+  useEffect(() => {
 
-  // =========================
-  // 3. 선택한 장소 정보창 표시
-  // =========================
+    const map = mapInstanceRef.current
+
+    if (!ready || error || !map) return
+
+    for (const entry of markersRef.current.values()) {
+
+      const favorite = isFavorite(entry.spot)
+
+      entry.favoriteBadge.setMap(
+        favorite ? map : null
+      )
+
+    }
+
+  }, [ready, error, spots, isFavorite, onSelect])
 
   useEffect(() => {
 
     const map = mapInstanceRef.current
     const overlay = overlayRef.current
 
-    if (!ready || !map || !overlay || error) return
+    if (!ready || error || !map || !overlay) return
 
-
-    // 기존 정보창 제거
     overlay.setMap(null)
 
     if (!selectedSpot) return
 
-
-    // 선택한 장소의 마커 찾기
     const entry = markersRef.current.get(
       selectedSpot.id
     )
 
     if (!entry) return
 
-
-    // =========================
-    // 정보창 바깥 영역
-    // =========================
-
-    const wrapper = document.createElement('div')
-
-    wrapper.style.cssText = `
-      position: relative;
-      width: 220px;
-      max-width: calc(100vw - 48px);
-      padding-bottom: 38px;
-      box-sizing: border-box;
-    `
-
-
-    // =========================
-    // 정보창 네모 상자
-    // =========================
-
-    const content = document.createElement('div')
-
-    content.style.cssText = `
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-
-      width: 100%;
-      height: auto;
-      min-width: 0;
-
-      padding: 12px 14px;
-      box-sizing: border-box;
-
-      background-color: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.10);
-
-      color: #0f172a;
-      font-size: 12px;
-      line-height: 1.6;
-
-      white-space: normal;
-      word-break: keep-all;
-      overflow-wrap: anywhere;
-    `
-
-
-    // =========================
-    // 가게 이름
-    // =========================
-
-    const name = document.createElement('strong')
-
-    name.textContent = selectedSpot.name
-
-    name.style.cssText = `
-      display: block;
-      width: 100%;
-      min-width: 0;
-
-      font-size: 13px;
-      font-weight: 700;
-      line-height: 1.5;
-      color: #0f172a;
-
-      white-space: normal;
-      word-break: keep-all;
-      overflow-wrap: anywhere;
-    `
-
-
-    // =========================
-    // 가게 주소
-    // =========================
-
-    const address = document.createElement('div')
-
-    address.textContent = selectedSpot.detail || ''
-
-    address.style.cssText = `
-      display: block;
-      width: 100%;
-      min-width: 0;
-
-      font-size: 12px;
-      line-height: 1.6;
-      color: #64748b;
-
-      white-space: normal;
-      word-break: keep-all;
-      overflow-wrap: anywhere;
-    `
-
-
-    // =========================
-    // 간식 종류
-    // =========================
-
-    const category = document.createElement('div')
-
-    category.textContent =
-      selectedSpot.categories?.join(' · ') ||
-      selectedSpot.category ||
-      ''
-
-    category.style.cssText = `
-      display: block;
-      width: 100%;
-      min-width: 0;
-
-      font-size: 11px;
-      line-height: 1.5;
-      color: #475569;
-
-      white-space: normal;
-      word-break: keep-all;
-      overflow-wrap: anywhere;
-    `
-
-
-    // =========================
-    // 정보창 하단 화살표
-    // =========================
-
-    const arrow = document.createElement('div')
-
-    arrow.style.cssText = `
-      position: absolute;
-
-      left: 50%;
-      bottom: -5px;
-
-      width: 9px;
-      height: 9px;
-
-      background-color: #ffffff;
-
-      border-right: 1px solid #cbd5e1;
-      border-bottom: 1px solid #cbd5e1;
-
-      transform: translateX(-50%) rotate(45deg);
-
-      box-sizing: border-box;
-    `
-
-
-    // =========================
-    // 정보창 내용 추가
-    // =========================
-
-    content.append(
-      name,
-      address,
-      category,
-      arrow
-    )
-
-    wrapper.appendChild(content)
-
-
-    // 커스텀 오버레이에 내용 전달
-    overlay.setContent(wrapper)
-
-
-    // 선택한 마커 위치
     const position = entry.marker.getPosition()
 
-
-    // 정보창 위치 설정
     overlay.setPosition(position)
 
-
-    // 선택한 장소로 지도 이동
     map.panTo(position)
 
-
-    // 지도 위에 정보창 표시
     overlay.setMap(map)
 
-
-    // 선택한 장소 변경 시 정보창 제거
     return () => {
-
       overlay.setMap(null)
-
     }
 
   }, [ready, error, selectedSpot, spots, onSelect])
 
+  useEffect(() => {
 
-  // =========================
-  // 4. 지도 오류 처리
-  // =========================
+    const map = mapInstanceRef.current
 
-  if (error) {
+    if (!ready || error || !map) return
 
-    return (
+    const { kakao } = window
 
-      <div className='grid h-full place-items-center p-4 text-center text-sm text-red-500'>
+    const closeInfo = () => {
+      onSelect?.(null)
+    }
 
-        카카오 지도를 불러올 수 없습니다
-
-        <p>{error.message}</p>
-
-      </div>
-
+    kakao.maps.event.addListener(
+      map,
+      'click',
+      closeInfo
     )
 
-  }
+    return () => {
 
+      kakao.maps.event.removeListener(
+        map,
+        'click',
+        closeInfo
+      )
+
+    }
+
+  }, [ready, error, onSelect])
+
+  const onClose = () => {
+
+    overlayRef.current?.setMap(null)
+
+    onSelect?.(null)
+
+  }
 
   return (
 
     <div className='relative h-full min-h-[300px] w-full'>
-
-      {/* 실제 카카오 지도 */}
 
       <div
         ref={mapRef}
         className='absolute inset-0 h-full w-full'
       />
 
-
-      {/* 지도 로딩 화면 */}
-
       {!ready && (
 
-        <div className='absolute inset-0 z-10 grid place-items-center bg-slate-50 text-sm text-slate-500'>
+        <div className='absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-slate-50 p-6 text-center'>
 
-          지도를 불러오는 중입니다
+          <div className='text-sm font-semibold text-slate-700'>
+
+            {error
+              ? '지도를 불러오지 못했어요'
+              : '지도를 불러오는 중입니다'}
+
+          </div>
+
+          {error && (
+
+            <p className='max-w-xs text-xs leading-relaxed text-slate-500'>
+
+              {error.message}
+
+              <br />
+
+              카카오 API 키와 허용 도메인을 확인해 주세요
+
+            </p>
+
+          )}
 
         </div>
 
       )}
 
-      {ready && spots.length === 0 && (
+      {ready && !error && spots.length === 0 && (
 
-        <div className='absolute left-3 top-3 z-10 rounded-lg bg-white p-2 text-xs shadow'>
+        <div className='absolute left-3 top-3 z-10 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500 shadow-sm'>
 
           표시할 장소가 없습니다
 
@@ -495,9 +531,23 @@ const MapView = ({
 
       )}
 
+      {ready && !error && selectedSpot && createPortal(
+
+        <SpotInfo
+          spot={selectedSpot}
+          favorite={isFavorite(selectedSpot)}
+          onToggle={() => toggle(selectedSpot)}
+          onClose={onClose}
+        />,
+
+        overlayContent
+
+      )}
+
     </div>
 
   )
+
 }
 
 export default MapView
