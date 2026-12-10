@@ -1,15 +1,27 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, {
+  useEffect,
+  useRef,
+  useState
+} from 'react'
+
 import { createPortal } from 'react-dom'
+
 import useKakaoLoader from '../hooks/useKakaoLoader'
 import { useFavoritesContext } from '../contexts/FavoritesContext'
+import { getSnackImage } from '../utils/getSnackImage'
 import DirectionButton from './DirectionButton'
+
+import '../styles/SnackMarker.css'
 
 const EMPTY = []
 
 const HEART_PATH =
   'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z'
 
-const HeartIcon = ({ filled = false, size = 20 }) => (
+const HeartIcon = ({
+  filled = false,
+  size = 20
+}) => (
   <svg
     width={size}
     height={size}
@@ -41,76 +53,170 @@ const CloseIcon = ({ size = 16 }) => (
   </svg>
 )
 
-const createFavoriteBadge = () => {
+const getMarkerMode = (
+  level,
+  selected = false
+) => {
+  if (selected) {
+    return level <= 3 ? 'large' : 'normal'
+  }
+
+  if (level >= 10) {
+    return 'dot'
+  }
+
+  if (level >= 7) {
+    return 'compact'
+  }
+
+  if (level <= 3) {
+    return 'large'
+  }
+
+  return 'normal'
+}
+
+const createSnackMarker = (
+  spot,
+  onClick,
+  selectedCategory
+) => {
   const wrapper = document.createElement('div')
 
-  wrapper.style.cssText = `
-    position: relative;
-    width: 0;
-    height: 0;
-    pointer-events: none;
-  `
+  wrapper.className = 'snack-marker-anchor'
 
-  const badge = document.createElement('div')
+  const marker = document.createElement('button')
 
-  badge.style.cssText = `
-    position: absolute;
-    left: 5px;
-    bottom: 25px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 19px;
-    height: 19px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 50%;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
-    pointer-events: none;
-    box-sizing: border-box;
-  `
+  marker.type = 'button'
+  marker.className = 'snack-marker'
 
-  badge.innerHTML = `
-    <svg
-      width="12"
-      height="12"
-      viewBox="0 0 24 24"
-      fill="#f43f5e"
-      stroke="#f43f5e"
-      stroke-width="1.8"
-      stroke-linejoin="round"
+  marker.dataset.favorite = 'false'
+  marker.dataset.selected = 'false'
+  marker.dataset.mode = 'normal'
+
+  const name = [spot.name, spot.branch]
+    .filter(Boolean)
+    .join(' ') || '간식 장소'
+
+  marker.title = name
+
+  marker.setAttribute(
+    'aria-label',
+    `${name} 위치 보기`
+  )
+
+  marker.setAttribute(
+    'aria-pressed',
+    'false'
+  )
+
+  marker.innerHTML = `
+    <span class="snack-marker__center">
+      <span class="snack-marker__placeholder"></span>
+    </span>
+
+    <span
+      class="snack-marker__heart"
+      aria-hidden="true"
     >
-      <path d="${HEART_PATH}" />
-    </svg>
+      <svg viewBox="0 0 24 24">
+        <path d="${HEART_PATH}" />
+      </svg>
+    </span>
   `
 
-  wrapper.appendChild(badge)
+  const center = marker.querySelector(
+    '.snack-marker__center'
+  )
 
-  return wrapper
+  const placeholder = marker.querySelector(
+    '.snack-marker__placeholder'
+  )
+
+  const imageUrl = getSnackImage(
+    spot,
+    selectedCategory
+  )
+
+  if (imageUrl) {
+    const image = document.createElement('img')
+
+    image.className = 'snack-marker__image'
+    image.alt = ''
+    image.draggable = false
+    image.hidden = true
+
+    image.onload = () => {
+      image.hidden = false
+      placeholder.hidden = true
+    }
+
+    image.onerror = () => {
+      image.remove()
+      placeholder.hidden = false
+    }
+
+    center.appendChild(image)
+
+    image.src = imageUrl
+  }
+
+  const listener = e => {
+    e.stopPropagation()
+
+    window.kakao.maps.event.preventMap()
+
+    onClick?.(spot.id)
+  }
+
+  marker.addEventListener(
+    'click',
+    listener
+  )
+
+  wrapper.appendChild(marker)
+
+  return {
+    wrapper,
+    element: marker,
+    listener
+  }
 }
 
 const SpotInfo = ({
   spot,
   favorite,
   onToggle,
-  onClose
+  onClose,
+  mapLevel
 }) => {
-  const categories = Array.isArray(spot.categories)
+  const categories = Array.isArray(
+    spot.categories
+  )
     ? spot.categories
     : spot.category
       ? [spot.category]
       : []
 
   return (
-    <div className='w-[260px] max-w-[calc(100vw-48px)] pb-10 whitespace-normal'>
+    <div
+      className={`w-[260px] max-w-[calc(100vw-48px)] whitespace-normal ${
+        mapLevel <= 3
+          ? 'pb-[86px]'
+          : 'pb-[72px]'
+      }`}
+    >
 
       <div className='relative w-full rounded-xl border border-slate-200 bg-white p-3.5 shadow-lg'>
 
         <div className='flex min-w-0 items-start justify-between gap-2'>
 
           <h3 className='min-w-0 flex-1 wrap-anywhere pt-1 text-sm font-semibold leading-relaxed text-slate-900'>
+
             {spot.name}
+
             {spot.branch && ` ${spot.branch}`}
+
           </h3>
 
           <div className='-mr-1 -mt-1 flex shrink-0 items-center gap-0.5'>
@@ -138,10 +244,12 @@ const SpotInfo = ({
                   : 'text-slate-400 hover:bg-slate-100 hover:text-rose-500'
               }`}
             >
+
               <HeartIcon
                 filled={favorite}
                 size={19}
               />
+
             </button>
 
             <button
@@ -154,7 +262,9 @@ const SpotInfo = ({
               }}
               className='grid h-7 w-7 cursor-pointer place-items-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700'
             >
+
               <CloseIcon size={15} />
+
             </button>
 
           </div>
@@ -162,26 +272,37 @@ const SpotInfo = ({
         </div>
 
         <p className='mt-1.5 wrap-anywhere text-xs leading-relaxed text-slate-500'>
+
           {spot.detail || '주소 정보 없음'}
+
         </p>
 
-        {(categories.length > 0 || spot.type === 'street') && (
+        {(categories.length > 0 ||
+          spot.type === 'street') && (
 
           <div className='mt-3 flex flex-wrap items-center gap-1.5'>
 
             {categories.map(c => (
+
               <span
                 key={c}
                 className='max-w-full wrap-anywhere rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600'
               >
+
                 {c}
+
               </span>
+
             ))}
 
             {spot.type === 'street' && (
+
               <span className='rounded-md bg-blue-50 px-2 py-1 text-[11px] font-medium text-blue-600'>
+
                 거리가게
+
               </span>
+
             )}
 
           </div>
@@ -208,14 +329,24 @@ const SpotInfo = ({
 const MapView = ({
   spots = EMPTY,
   selectedSpot = null,
+  selectedCategory = '전체',
   onSelect
 }) => {
-  const { isFavorite, toggle } = useFavoritesContext()
+  const {
+    isFavorite,
+    toggle
+  } = useFavoritesContext()
 
   const mapRef = useRef(null)
+
   const mapInstanceRef = useRef(null)
+
   const markersRef = useRef(new Map())
+
   const overlayRef = useRef(null)
+
+  const [mapLevel, setMapLevel] =
+    useState(7)
 
   const [overlayContent] = useState(() =>
     document.createElement('div')
@@ -228,29 +359,36 @@ const MapView = ({
     : [loader.ready, loader.error]
 
   useEffect(() => {
-    if (!ready || error || !mapRef.current) return
+    if (
+      !ready ||
+      error ||
+      !mapRef.current
+    ) return
 
     const { kakao } = window
 
     if (!mapInstanceRef.current) {
-      mapInstanceRef.current = new kakao.maps.Map(
-        mapRef.current,
-        {
-          center: new kakao.maps.LatLng(
-            37.5665,
-            126.9780
-          ),
-          level: 7
-        }
-      )
 
-      overlayRef.current = new kakao.maps.CustomOverlay({
-        content: overlayContent,
-        clickable: true,
-        xAnchor: 0.5,
-        yAnchor: 1,
-        zIndex: 20
-      })
+      mapInstanceRef.current =
+        new kakao.maps.Map(
+          mapRef.current,
+          {
+            center: new kakao.maps.LatLng(
+              37.5665,
+              126.9780
+            ),
+            level: 7
+          }
+        )
+
+      overlayRef.current =
+        new kakao.maps.CustomOverlay({
+          content: overlayContent,
+          clickable: true,
+          xAnchor: 0.5,
+          yAnchor: 1,
+          zIndex: 100
+        })
     }
 
     const map = mapInstanceRef.current
@@ -261,11 +399,35 @@ const MapView = ({
 
     observer.observe(mapRef.current)
 
+    const handleZoom = () => {
+      setMapLevel(map.getLevel())
+    }
+
+    kakao.maps.event.addListener(
+      map,
+      'zoom_changed',
+      handleZoom
+    )
+
+    handleZoom()
+
     return () => {
       observer.disconnect()
+
+      kakao.maps.event.removeListener(
+        map,
+        'zoom_changed',
+        handleZoom
+      )
+
       overlayRef.current?.setMap(null)
     }
-  }, [ready, error, overlayContent])
+
+  }, [
+    ready,
+    error,
+    overlayContent
+  ])
 
   useEffect(() => {
     const map = mapInstanceRef.current
@@ -275,11 +437,14 @@ const MapView = ({
     const { kakao } = window
 
     const entries = new Map()
-    const bounds = new kakao.maps.LatLngBounds()
+
+    const bounds =
+      new kakao.maps.LatLngBounds()
 
     overlayRef.current?.setMap(null)
 
     for (const spot of spots) {
+
       if (
         spot.lat == null ||
         spot.lng == null ||
@@ -301,42 +466,38 @@ const MapView = ({
         continue
       }
 
-      const position = new kakao.maps.LatLng(
-        lat,
-        lng
+      const position =
+        new kakao.maps.LatLng(
+          lat,
+          lng
+        )
+
+      const {
+        wrapper,
+        element,
+        listener
+      } = createSnackMarker(
+        spot,
+        onSelect,
+        selectedCategory
       )
 
-      const marker = new kakao.maps.Marker({
-        position,
-        map,
-        title: spot.name,
-        clickable: true
-      })
-
-      const favoriteBadge =
+      const marker =
         new kakao.maps.CustomOverlay({
+          map,
           position,
-          content: createFavoriteBadge(),
+          content: wrapper,
+          clickable: true,
           xAnchor: 0.5,
           yAnchor: 1,
-          clickable: false,
           zIndex: 5
         })
-
-      const listener = () => {
-        onSelect?.(spot.id)
-      }
-
-      kakao.maps.event.addListener(
-        marker,
-        'click',
-        listener
-      )
 
       entries.set(spot.id, {
         spot,
         marker,
-        favoriteBadge,
+        position,
+        element,
         listener
       })
 
@@ -348,56 +509,106 @@ const MapView = ({
     map.relayout()
 
     if (entries.size === 1) {
+
       const first =
         entries.values().next().value
 
-      map.setCenter(
-        first.marker.getPosition()
-      )
+      map.setCenter(first.position)
 
       map.setLevel(4)
 
     } else if (entries.size > 1) {
+
       map.setBounds(bounds)
+
     }
+
+    setMapLevel(map.getLevel())
 
     return () => {
       overlayRef.current?.setMap(null)
 
       for (const entry of entries.values()) {
-        kakao.maps.event.removeListener(
-          entry.marker,
+
+        entry.element.removeEventListener(
           'click',
           entry.listener
         )
 
         entry.marker.setMap(null)
-        entry.favoriteBadge.setMap(null)
       }
 
       markersRef.current = new Map()
     }
-  }, [ready, error, spots, onSelect])
+
+  }, [
+    ready,
+    error,
+    spots,
+    selectedCategory,
+    onSelect
+  ])
 
   useEffect(() => {
-    const map = mapInstanceRef.current
+    if (!ready || error) return
 
-    if (!ready || error || !map) return
+    const level =
+      mapInstanceRef.current?.getLevel() ??
+      mapLevel
 
     for (const entry of markersRef.current.values()) {
-      const favorite = isFavorite(entry.spot)
 
-      entry.favoriteBadge.setMap(
-        favorite ? map : null
+      const favorite =
+        isFavorite(entry.spot)
+
+      const selected =
+        selectedSpot?.id === entry.spot.id
+
+      entry.element.dataset.favorite =
+        String(favorite)
+
+      entry.element.dataset.selected =
+        String(selected)
+
+      entry.element.dataset.mode =
+        getMarkerMode(level, selected)
+
+      entry.element.setAttribute(
+        'aria-pressed',
+        String(selected)
+      )
+
+      entry.marker.setZIndex(
+        selected
+          ? 50
+          : favorite
+            ? 10
+            : 5
       )
     }
-  }, [ready, error, spots, isFavorite, onSelect])
+
+  }, [
+    ready,
+    error,
+    spots,
+    isFavorite,
+    selectedSpot,
+    selectedCategory,
+    mapLevel,
+    onSelect
+  ])
 
   useEffect(() => {
     const map = mapInstanceRef.current
+
     const overlay = overlayRef.current
 
-    if (!ready || error || !map || !overlay) return
+    if (
+      !ready ||
+      error ||
+      !map ||
+      !overlay
+    ) return
 
     overlay.setMap(null)
 
@@ -409,18 +620,24 @@ const MapView = ({
 
     if (!entry) return
 
-    const position = entry.marker.getPosition()
+    overlay.setPosition(entry.position)
 
-    overlay.setPosition(position)
-
-    map.panTo(position)
+    map.panTo(entry.position)
 
     overlay.setMap(map)
 
     return () => {
       overlay.setMap(null)
     }
-  }, [ready, error, selectedSpot, spots, onSelect])
+
+  }, [
+    ready,
+    error,
+    selectedSpot,
+    selectedCategory,
+    spots,
+    onSelect
+  ])
 
   useEffect(() => {
     const map = mapInstanceRef.current
@@ -446,7 +663,12 @@ const MapView = ({
         closeInfo
       )
     }
-  }, [ready, error, onSelect])
+
+  }, [
+    ready,
+    error,
+    onSelect
+  ])
 
   const onClose = () => {
     overlayRef.current?.setMap(null)
@@ -467,19 +689,23 @@ const MapView = ({
         <div className='absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-slate-50 p-6 text-center'>
 
           <div className='text-sm font-semibold text-slate-700'>
+
             {error
               ? '지도를 불러오지 못했어요'
               : '지도를 불러오는 중입니다'}
+
           </div>
 
           {error && (
 
             <p className='max-w-xs text-xs leading-relaxed text-slate-500'>
+
               {error.message}
 
               <br />
 
               카카오 API 키와 허용 도메인을 확인해 주세요
+
             </p>
 
           )}
@@ -491,23 +717,29 @@ const MapView = ({
       {ready && !error && spots.length === 0 && (
 
         <div className='absolute left-3 top-3 z-10 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500 shadow-sm'>
+
           표시할 장소가 없습니다
+
         </div>
 
       )}
 
-      {ready && !error && selectedSpot && createPortal(
+      {ready &&
+        !error &&
+        selectedSpot &&
+        createPortal(
 
-        <SpotInfo
-          spot={selectedSpot}
-          favorite={isFavorite(selectedSpot)}
-          onToggle={() => toggle(selectedSpot)}
-          onClose={onClose}
-        />,
+          <SpotInfo
+            spot={selectedSpot}
+            favorite={isFavorite(selectedSpot)}
+            onToggle={() => toggle(selectedSpot)}
+            onClose={onClose}
+            mapLevel={mapLevel}
+          />,
 
-        overlayContent
+          overlayContent
 
-      )}
+        )}
 
     </div>
   )

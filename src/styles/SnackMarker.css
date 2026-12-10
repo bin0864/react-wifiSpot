@@ -1,0 +1,264 @@
+.snack-marker-anchor {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+
+  width: 54px;
+  height: 71px;
+
+  pointer-events: none;
+}
+
+.snack-marker {
+  --marker-color: var(--brand-primary, #7a1f2b);
+  --marker-surface: var(--brand-surface, #fffcf7);
+
+  position: relative;
+  display: block;
+
+  width: 44px;
+  height: 58px;
+
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+
+  background: transparent;
+
+  cursor: pointer;
+  isolation: isolate;
+  user-select: none;
+  pointer-events: auto;
+
+  -webkit-tap-highlight-color: transparent;
+
+  transform-origin: center bottom;
+
+  transition:
+    transform 180ms ease,
+    filter 180ms ease;
+}
+
+.snack-marker::before {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+
+  background: var(--marker-color);
+
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 58'%3E%3Cpath d='M22 58C15 49 0 35 0 22A22 22 0 0 1 44 22C44 35 29 49 22 58Z' fill='black'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 58'%3E%3Cpath d='M22 58C15 49 0 35 0 22A22 22 0 0 1 44 22C44 35 29 49 22 58Z' fill='black'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+}
+
+.snack-marker__center {
+  position: absolute;
+
+  top: 8.62%;
+  left: 50%;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 77.27%;
+  aspect-ratio: 1;
+
+  background: var(--marker-surface);
+
+  border-radius: 50%;
+  overflow: hidden;
+
+  transform: translateX(-50%);
+
+  pointer-events: none;
+}
+
+.snack-marker__placeholder {
+  position: absolute;
+
+  display: block;
+
+  width: 18%;
+  aspect-ratio: 1;
+
+  background: var(--marker-color);
+
+  border-radius: 50%;
+}
+
+.snack-marker__placeholder[hidden] {
+  display: none;
+}
+
+.snack-marker__image {
+  position: relative;
+
+  display: block;
+
+  width: 94%;
+  height: 94%;
+
+  max-width: none;
+
+  object-fit: contain;
+  object-position: center;
+
+  pointer-events: none;
+  user-select: none;
+}
+
+.snack-marker__image[hidden] {
+  display: none;
+}
+
+.snack-marker__heart {
+  position: absolute;
+
+  top: 70%;
+  left: 50%;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 25%;
+  aspect-ratio: 1;
+
+  color: var(--marker-surface);
+
+  opacity: 0;
+  visibility: hidden;
+
+  transform: translateX(-50%) scale(0.7);
+
+  transition:
+    opacity 150ms ease,
+    transform 180ms ease,
+    visibility 150ms ease;
+
+  pointer-events: none;
+}
+
+.snack-marker__heart svg {
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  fill: currentColor;
+  stroke: none;
+}
+
+.snack-marker[data-favorite="true"]
+  .snack-marker__heart {
+  opacity: 1;
+  visibility: visible;
+
+  transform: translateX(-50%) scale(1);
+}
+
+.snack-marker[data-selected="true"] {
+  transform: scale(1.12);
+
+  filter: drop-shadow(
+    0 0 5px rgba(122, 31, 43, 0.35)
+  );
+}
+
+.snack-marker[data-selected="true"]
+  .snack-marker__center {
+  box-shadow:
+    0 0 0 2px rgba(122, 31, 43, 0.12);
+}
+
+.snack-marker[data-mode="normal"] {
+  width: 44px;
+  height: 58px;
+}
+
+.snack-marker[data-mode="large"] {
+  width: 54px;
+  height: 71px;
+}
+
+.snack-marker[data-mode="compact"] {
+  width: 32px;
+  height: 42px;
+}
+
+.snack-marker[data-mode="compact"]
+  .snack-marker__image {
+  width: 96%;
+  height: 96%;
+}
+
+.snack-marker[data-mode="dot"] {
+  width: 17px;
+  height: 17px;
+
+  background: var(--marker-color);
+
+  border: 2px solid var(--marker-surface);
+  border-radius: 50%;
+}
+
+.snack-marker[data-mode="dot"]::before {
+  display: none;
+}
+
+.snack-marker[data-mode="dot"]
+  .snack-marker__center {
+  display: none;
+}
+
+.snack-marker[data-mode="dot"]
+  .snack-marker__heart {
+  top: 50%;
+  left: 50%;
+
+  width: 65%;
+
+  transform:
+    translate(-50%, -50%) scale(0.7);
+}
+
+.snack-marker[data-mode="dot"][data-favorite="true"]
+  .snack-marker__heart {
+  transform:
+    translate(-50%, -50%) scale(1);
+}
+
+.snack-marker:focus-visible {
+  outline: 2px solid var(--marker-color);
+  outline-offset: 4px;
+
+  border-radius: 50%;
+}
+
+@media (hover: hover) {
+  .snack-marker:hover {
+    transform: scale(1.08);
+
+    filter: drop-shadow(
+      0 3px 4px rgba(80, 56, 47, 0.2)
+    );
+  }
+
+  .snack-marker[data-selected="true"]:hover {
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snack-marker,
+  .snack-marker__heart {
+    transition: none;
+  }
+}

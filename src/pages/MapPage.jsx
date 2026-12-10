@@ -167,6 +167,7 @@ const MapPage = () => {
           <MapView
             spots={visible}
             selectedSpot={selected}
+            selectedCategory={category}
             onSelect={setSelectedId}
           />
         </div>
