@@ -42,21 +42,21 @@ const DirectionButton = ({
 
   const full = variant === 'full'
 
-  const baseClass =
-    'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap font-medium transition duration-200'
-
-  const styleClass = full
-    ? 'min-h-10 w-full rounded-lg bg-[#FEE500] px-3 py-2.5 text-xs text-[#191919] hover:bg-[#F0D900]'
-    : 'min-h-8 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-blue-600 hover:border-blue-300 hover:bg-blue-50'
+  const className = `
+    direction-button
+    ${
+      full
+        ? 'direction-button--full'
+        : 'direction-button--compact'
+    }
+  `
 
   if (!directionUrl) {
     return (
       <button
         type='button'
         disabled
-        className={`${baseClass} ${
-          full ? 'w-full min-h-10' : 'min-h-8'
-        } cursor-not-allowed rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-[11px] text-slate-400`}
+        className={className}
       >
         <DirectionIcon />
         길찾기 불가
@@ -72,15 +72,25 @@ const DirectionButton = ({
       aria-label={`${spot.name} 카카오맵 길찾기 새 창에서 열기`}
       title='카카오맵 길찾기'
       onClick={e => e.stopPropagation()}
-      className={`${baseClass} ${styleClass} active:scale-[0.97]`}
+      className={className}
     >
-      <DirectionIcon size={full ? 15 : 13} />
+
+      <DirectionIcon
+        size={full ? 15 : 13}
+      />
 
       <span>
-        {full ? '카카오맵 길찾기' : '길찾기'}
+        {
+          full
+            ? '카카오맵 길찾기'
+            : '길찾기'
+        }
       </span>
 
-      <ExternalLinkIcon size={full ? 13 : 11} />
+      <ExternalLinkIcon
+        size={full ? 13 : 11}
+      />
+
     </a>
   )
 }

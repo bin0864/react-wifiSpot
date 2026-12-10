@@ -1,52 +1,137 @@
 import React from 'react'
 import { NavLink } from 'react-router-dom'
 
-const Header = () => {
-  const linkBase =
-    "flex flex-1 flex-col items-center gap-1 rounded-xl py-2 text-[11px] font-medium transition lg:flex-none lg:py-3";
-  const linkActive = "bg-blue-50 text-blue-600";
-  const linkIdle = "text-slate-400 hover:bg-slate-100 hover:text-slate-700";
+const Icon = ({ name, size = 20 }) => {
+  const icons = {
+    map: (
+      <>
+        <path d='M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3V6Z' />
+        <path d='M9 3v15M15 6v15' />
+      </>
+    ),
+
+    heart: (
+      <path d='M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z' />
+    ),
+
+    info: (
+      <>
+        <circle
+          cx='12'
+          cy='12'
+          r='9'
+        />
+
+        <path d='M12 11v5M12 8h.01' />
+      </>
+    )
+  }
+
   return (
-    <header className='fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:border-r lg:border-t-0'>
-      <div className='flex h-full items-center px-2 lg:flex-col lg:items-stretch lg:px-3 lg:py-5'>
-        <NavLink to="/map" className='mb-8 hidden flex-col items-center gap-1 lg:flex'>
-          <div className='flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm'>
-            <svg viewBox="0 0 24 24" className='h-5 w-5' fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-              <path d="M2 8.5a15 15 0 0 1 20 0" />
-              <path d="M5.5 12.5a10 10 0 0 1 13 0" />
-              <path d="M9 16.3a5 5 0 0 1 6 0" />
-              <circle cx="12" cy="20" r="1" fill="currentColor" />
-            </svg>
+    <svg
+      width={size}
+      height={size}
+      viewBox='0 0 24 24'
+      fill='none'
+      stroke='currentColor'
+      strokeWidth='1.8'
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      aria-hidden='true'
+    >
+      {icons[name]}
+    </svg>
+  )
+}
+
+const menus = [
+  {
+    to: '/map',
+    label: 'Map',
+    icon: 'map'
+  },
+  {
+    to: '/favorites',
+    label: 'My Pocket',
+    icon: 'heart'
+  },
+  {
+    to: '/about',
+    label: 'About',
+    icon: 'info'
+  }
+]
+
+const Header = () => {
+  return (
+    <header className='brand-sidebar'>
+
+      <div className='brand-sidebar-inner'>
+
+        <NavLink
+          to='/map'
+          className='brand-logo'
+          aria-label='SNACK POCKET! 홈'
+        >
+
+          <div className='brand-logo-symbol'>
+
+            <img
+              src='/favicon.svg?v=2'
+              alt=''
+              draggable={false}
+            />
+
           </div>
-          <div className='text-xs font-bold tracking-tight'>Wifi Spot</div>
+
+          <div className='brand-logo-text'>
+
+            <span>SNACK</span>
+            <span>POCKET!</span>
+
+          </div>
+
         </NavLink>
-        <nav className='flex w-full pag-1 lg:flex-col lg:gap-2'>
-          <NavLink to="/map"
-            className={({ isActive }) =>
-              `${linkBase} ${isActive ? linkActive : linkIdle}`
-            }
-          >
-            <span className='text-xl leading-none'>🗺️</span>
-            Map
-          </NavLink>
-          <NavLink to="/favorites"
-            className={({ isActive }) =>
-              `${linkBase} ${isActive ? linkActive : linkIdle}`
-            }
-          >
-            <span className='text-xl leading-none'>❤️</span>
-            Favorites
-          </NavLink>
-          <NavLink to="/about"
-            className={({ isActive }) =>
-              `${linkBase} ${isActive ? linkActive : linkIdle}`
-            }
-          >
-            <span className='text-xl leading-none'>ℹ️</span>
-            About
-          </NavLink>
+
+        <nav
+          className='brand-navigation'
+          aria-label='주 메뉴'
+        >
+
+          {menus.map(menu => (
+
+            <NavLink
+              key={menu.to}
+              to={menu.to}
+              className={({ isActive }) =>
+                `brand-nav-link ${
+                  isActive ? 'active' : ''
+                }`
+              }
+            >
+
+              <Icon name={menu.icon} />
+
+              <span>{menu.label}</span>
+
+            </NavLink>
+
+          ))}
+
         </nav>
+
+        <div className='brand-footer'>
+
+          Small bites,
+
+          <br />
+
+          big joy.
+
+        </div>
+
       </div>
+
     </header>
   )
 }

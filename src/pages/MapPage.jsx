@@ -1,8 +1,15 @@
-import React, { useMemo, useState } from 'react'
+import React, {
+  useMemo,
+  useState
+} from 'react'
+
 import { useLocation } from 'react-router-dom'
+
 import MapView from '../component/MapView'
 import DirectionButton from '../component/DirectionButton'
+
 import snackData from '../assets/snacks.json'
+
 import { useFavoritesContext } from '../contexts/FavoritesContext'
 
 const PAGE_SIZE = 50
@@ -18,9 +25,17 @@ const preferred = [
   '핫도그'
 ]
 
+const getCategories = item =>
+  Array.isArray(item.categories) &&
+  item.categories.length > 0
+    ? item.categories
+    : item.category
+      ? [item.category]
+      : []
+
 const available = [
   ...new Set(
-    snackData.flatMap(item => item.categories ?? [])
+    snackData.flatMap(getCategories)
   )
 ]
 
@@ -29,7 +44,10 @@ const categories = [
   ...available.filter(c => !preferred.includes(c))
 ]
 
-const HeartIcon = ({ filled = false, size = 22 }) => (
+const HeartIcon = ({
+  filled = false,
+  size = 20
+}) => (
   <svg
     xmlns='http://www.w3.org/2000/svg'
     width={size}
@@ -37,12 +55,29 @@ const HeartIcon = ({ filled = false, size = 22 }) => (
     viewBox='0 0 24 24'
     fill={filled ? 'currentColor' : 'none'}
     stroke='currentColor'
-    strokeWidth='1.8'
+    strokeWidth='1.7'
     strokeLinecap='round'
     strokeLinejoin='round'
     aria-hidden='true'
   >
-    <path d='M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z' />
+    <path d='M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z' />
+  </svg>
+)
+
+const SearchIcon = ({ size = 16 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox='0 0 24 24'
+    fill='none'
+    stroke='currentColor'
+    strokeWidth='1.7'
+    strokeLinecap='round'
+    strokeLinejoin='round'
+    aria-hidden='true'
+  >
+    <circle cx='11' cy='11' r='7' />
+    <path d='m16 16 4 4' />
   </svg>
 )
 
@@ -54,6 +89,7 @@ const MapPage = () => {
   )
 
   const [q, setQ] = useState('')
+
   const [category, setCategory] = useState('전체')
 
   const [page, setPage] = useState(() =>
@@ -85,7 +121,7 @@ const MapPage = () => {
         item.category,
         item.district,
         item.reportedItems,
-        ...(item.categories ?? [])
+        ...getCategories(item)
       ]
         .filter(Boolean)
         .join(' ')
@@ -93,7 +129,7 @@ const MapPage = () => {
 
       const matchesCategory =
         category === '전체' ||
-        (item.categories ?? []).includes(category)
+        getCategories(item).includes(category)
 
       const matchesKeyword =
         text.includes(keyword)
@@ -115,7 +151,8 @@ const MapPage = () => {
   }, [filtered, page])
 
   const selected =
-    visible.find(item => item.id === selectedId) ?? null
+    visible.find(item => item.id === selectedId) ??
+    null
 
   const resetSelection = () => {
     setPage(1)
@@ -149,75 +186,106 @@ const MapPage = () => {
   }
 
   return (
-    <div className='grid gap-4 lg:h-[calc(100vh-2rem)] lg:grid-cols-[360px_minmax(0,1fr)]'>
+    <div className='snack-map-page'>
 
-      <section className='flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm'>
+      <section className='snack-panel'>
 
-        <div className='border-b border-slate-100 px-5 py-3'>
-          <h1 className='text-base font-bold'>
+        <div className='snack-panel-header border-b border-brand-border'>
+
+          <p className='snack-eyebrow'>
+            EXPLORE THE MAP
+          </p>
+
+          <h2 className='snack-panel-title'>
             Map
-          </h1>
+          </h2>
 
-          <p className='text-xs text-slate-500'>
+          <p className='snack-panel-description'>
             마커나 목록을 누르면 위치를 보여줘요
           </p>
+
         </div>
 
-        <div className='relative h-[45vh] min-h-[300px] bg-slate-50 lg:h-auto lg:flex-1'>
+        <div className='snack-map-container'>
+
           <MapView
             spots={visible}
             selectedSpot={selected}
             selectedCategory={category}
             onSelect={setSelectedId}
           />
+
         </div>
 
       </section>
 
-      <aside className='flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:order-first'>
+      <aside className='snack-panel snack-list-panel'>
 
-        <div className='px-5 pt-4'>
+        <div className='snack-panel-header'>
+
+          <p className='snack-eyebrow'>
+            FIND YOUR SNACK
+          </p>
 
           <div className='flex items-center justify-between gap-2'>
-            <h2 className='text-base font-bold'>
-              Snack Spot
-            </h2>
 
-            <span className='flex shrink-0 items-center gap-1 text-xs font-semibold text-rose-500'>
-              <HeartIcon filled={true} size={15} />
+            <h1 className='snack-panel-title'>
+              오늘의 간식 지도
+            </h1>
+
+            <span className='snack-favorite-count'>
+
+              <HeartIcon
+                filled={false}
+                size={14}
+              />
+
               {favorites.length}
+
             </span>
+
           </div>
 
-          <p className='mt-1 text-xs text-slate-500'>
-            전체 {snackData.length.toLocaleString()}건 중
+          <p className='snack-panel-description'>
 
-            <b className='text-blue-600'>
-              {' '}{filtered.length.toLocaleString()}건
-            </b>
+            전체 {snackData.length.toLocaleString()}곳 중
+
+            {' '}
+
+            <span className='font-semibold text-brand-primary'>
+              {filtered.length.toLocaleString()}곳
+            </span>
 
             {' '}검색
+
           </p>
 
         </div>
 
-        <div className='space-y-2 border-b border-slate-100 px-5 py-3'>
+        <div className='snack-filter'>
 
           <div className='flex gap-2'>
 
-            <input
-              type='text'
-              aria-label='간식 검색'
-              placeholder='간식, 장소, 지역을 검색하세요'
-              className='min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10'
-              value={q}
-              onChange={onChangeSearch}
-            />
+            <div className='snack-search'>
+
+              <span className='shrink-0'>
+                <SearchIcon size={15} />
+              </span>
+
+              <input
+                type='text'
+                aria-label='간식 검색'
+                placeholder='간식, 장소, 지역 검색'
+                value={q}
+                onChange={onChangeSearch}
+              />
+
+            </div>
 
             <button
               type='button'
               onClick={onReset}
-              className='shrink-0 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700'
+              className='snack-reset-button'
             >
               초기화
             </button>
@@ -228,26 +296,33 @@ const MapPage = () => {
             aria-label='간식 종류'
             value={category}
             onChange={onChangeCategory}
-            className='w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm'
+            className='snack-category-select'
           >
+
             <option value='전체'>
               전체 간식
             </option>
 
             {categories.map(c => (
-              <option key={c} value={c}>
+
+              <option
+                key={c}
+                value={c}
+              >
                 {c}
               </option>
+
             ))}
+
           </select>
 
         </div>
 
-        <ul className='max-h-[60vh] min-h-0 flex-1 space-y-2 overflow-auto p-3 lg:max-h-none'>
+        <ul className='snack-list'>
 
           {visible.length === 0 ? (
 
-            <li className='py-12 text-center text-sm text-slate-400'>
+            <li className='snack-empty'>
               검색 결과가 없습니다
             </li>
 
@@ -255,15 +330,17 @@ const MapPage = () => {
 
             visible.map(item => {
               const favorite = isFavorite(item)
-              const active = selectedId === item.id
+
+              const active =
+                selectedId === item.id
 
               return (
                 <li
                   key={item.id}
-                  className={`relative flex min-w-0 flex-col gap-2 rounded-xl border p-3 transition ${
+                  className={`snack-list-item ${
                     active
-                      ? 'border-blue-500 bg-blue-50'
-                      : 'border-slate-200 bg-white hover:bg-slate-50'
+                      ? 'is-selected'
+                      : ''
                   }`}
                 >
 
@@ -272,17 +349,28 @@ const MapPage = () => {
                     <button
                       type='button'
                       aria-pressed={active}
-                      onClick={() => setSelectedId(item.id)}
-                      className='min-w-0 flex-1 cursor-pointer self-stretch text-left'
+                      onClick={() =>
+                        setSelectedId(item.id)
+                      }
+                      className='min-w-0 flex-1 self-stretch text-left'
                     >
 
-                      <div className='wrap-anywhere text-sm font-semibold'>
+                      <div className='snack-item-name'>
+
                         {item.name}
-                        {item.branch && ` ${item.branch}`}
+
+                        {item.branch &&
+                          ` ${item.branch}`}
+
                       </div>
 
-                      <div className='mt-1 wrap-anywhere text-xs leading-relaxed text-slate-500'>
-                        {item.detail || '주소 정보 없음'}
+                      <div className='snack-item-address'>
+
+                        {
+                          item.detail ||
+                          '주소 정보 없음'
+                        }
+
                       </div>
 
                     </button>
@@ -301,41 +389,44 @@ const MapPage = () => {
                           : '즐겨찾기 추가'
                       }
                       onClick={() => toggle(item)}
-                      className={`grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-lg transition duration-200 active:scale-90 ${
+                      className={`snack-heart-button ${
                         favorite
-                          ? 'text-rose-500 hover:bg-rose-50'
-                          : 'text-slate-400 hover:bg-slate-100 hover:text-rose-500'
+                          ? 'is-favorite'
+                          : ''
                       }`}
                     >
+
                       <HeartIcon
                         filled={favorite}
-                        size={22}
+                        size={19}
                       />
+
                     </button>
 
                   </div>
 
                   <div className='flex flex-wrap items-center justify-between gap-2'>
 
-                    <div
-                      onClick={() => setSelectedId(item.id)}
-                      className='flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-1.5 text-[11px]'
-                    >
+                    <div className='flex min-w-0 flex-1 flex-wrap items-center gap-1.5'>
 
-                      {(item.categories ?? []).map(c => (
+                      {getCategories(item).map(c => (
+
                         <span
                           key={c}
-                          className='rounded-md bg-slate-100 px-1.5 py-0.5 text-slate-600'
+                          className='snack-category-tag'
                         >
                           {c}
                         </span>
+
                       ))}
 
-                      <span className='rounded-md bg-slate-100 px-1.5 py-0.5 text-slate-600'>
-                        {item.type === 'street'
-                          ? '거리가게'
-                          : '상가정보'}
-                      </span>
+                      {item.type === 'street' && (
+
+                        <span className='snack-street-tag'>
+                          거리가게
+                        </span>
+
+                      )}
 
                     </div>
 
@@ -354,28 +445,30 @@ const MapPage = () => {
 
         </ul>
 
-        <div className='flex items-center justify-between gap-2 border-t border-slate-100 p-3 text-xs'>
+        <div className='snack-pagination'>
 
           <button
             type='button'
             disabled={page <= 1}
             onClick={onPrevPage}
-            className='shrink-0 rounded-lg border border-slate-200 px-3 py-2 hover:bg-slate-50 disabled:opacity-40'
           >
             이전
           </button>
 
-          <span className='text-center text-slate-500'>
+          <span className='text-center'>
+
             {page} / {pageCount}
+
             {' · '}
+
             {visible.length}곳 표시
+
           </span>
 
           <button
             type='button'
             disabled={page >= pageCount}
             onClick={onNextPage}
-            className='shrink-0 rounded-lg border border-slate-200 px-3 py-2 hover:bg-slate-50 disabled:opacity-40'
           >
             다음
           </button>
