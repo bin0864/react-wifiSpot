@@ -1,5 +1,6 @@
 import React from 'react'
 import { NavLink } from 'react-router-dom'
+import logo from '../assets/icon.png'
 
 const Icon = ({ name, size = 20 }) => {
   const icons = {
@@ -16,12 +17,7 @@ const Icon = ({ name, size = 20 }) => {
 
     info: (
       <>
-        <circle
-          cx='12'
-          cy='12'
-          r='9'
-        />
-
+        <circle cx='12' cy='12' r='9' />
         <path d='M12 11v5M12 8h.01' />
       </>
     )
@@ -75,20 +71,16 @@ const Header = () => {
         >
 
           <div className='brand-logo-symbol'>
-
             <img
-              src='/favicon.svg?v=2'
+              src={logo}
               alt=''
               draggable={false}
             />
-
           </div>
 
           <div className='brand-logo-text'>
-
             <span>SNACK</span>
             <span>POCKET!</span>
-
           </div>
 
         </NavLink>
@@ -121,13 +113,9 @@ const Header = () => {
         </nav>
 
         <div className='brand-footer'>
-
           Small bites,
-
           <br />
-
           big joy.
-
         </div>
 
       </div>
