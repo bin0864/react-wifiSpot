@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useFavoritesContext } from '../contexts/FavoritesContext'
+import DirectionButton from '../component/DirectionButton'
 import snackData from '../assets/snacks.json'
 
 const mapSpotIds = new Set(
@@ -94,7 +95,7 @@ const MapPinIcon = ({ size = 17 }) => (
   </svg>
 )
 
-const ArrowIcon = ({ size = 16 }) => (
+const ArrowIcon = ({ size = 14 }) => (
   <svg
     width={size}
     height={size}
@@ -135,7 +136,6 @@ const getCategories = item => {
 }
 
 const FavoritesPage = () => {
-
   const nav = useNavigate()
 
   const {
@@ -176,11 +176,9 @@ const FavoritesPage = () => {
   }, [removedSpot])
 
   const filtered = useMemo(() => {
-
     const keyword = q.trim().toLowerCase()
 
     const result = favorites.filter(item => {
-
       const itemCategories = getCategories(item)
 
       const text = [
@@ -195,14 +193,14 @@ const FavoritesPage = () => {
         .join(' ')
         .toLowerCase()
 
-      const matchesKeyword = text.includes(keyword)
+      const matchesKeyword =
+        text.includes(keyword)
 
       const matchesCategory =
         category === '전체' ||
         itemCategories.includes(category)
 
       return matchesKeyword && matchesCategory
-
     })
 
     if (sortType === 'name') {
@@ -216,7 +214,6 @@ const FavoritesPage = () => {
     }
 
     return result.reverse()
-
   }, [favorites, q, category, sortType])
 
   const onViewMap = spot => {
@@ -249,7 +246,6 @@ const FavoritesPage = () => {
     q.trim() !== '' || category !== '전체'
 
   return (
-
     <div className='mx-auto w-full max-w-5xl pb-16'>
 
       <header className='mb-7'>
@@ -294,7 +290,6 @@ const FavoritesPage = () => {
               />
 
               {q && (
-
                 <button
                   type='button'
                   aria-label='검색어 지우기'
@@ -303,7 +298,6 @@ const FavoritesPage = () => {
                 >
                   <CloseIcon />
                 </button>
-
               )}
 
             </div>
@@ -343,7 +337,6 @@ const FavoritesPage = () => {
           <div className='flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3'>
 
             <p className='text-sm text-slate-500'>
-
               {hasFilter ? '검색 결과 ' : '전체 '}
 
               <span className='font-semibold text-slate-800'>
@@ -351,7 +344,6 @@ const FavoritesPage = () => {
               </span>
 
               곳
-
             </p>
 
             <div className='flex items-center gap-2'>
@@ -482,7 +474,6 @@ const FavoritesPage = () => {
         >
 
           {filtered.map(item => {
-
             const itemCategories = getCategories(item)
 
             const district =
@@ -490,10 +481,10 @@ const FavoritesPage = () => {
               item.detail?.match(/서울특별시\s+(\S+구)/)?.[1] ||
               ''
 
-            const canViewMap = mapSpotIds.has(item.id)
+            const canViewMap =
+              mapSpotIds.has(item.id)
 
             return (
-
               <li
                 key={
                   item.id ??
@@ -518,19 +509,15 @@ const FavoritesPage = () => {
                     ))}
 
                     {district && (
-
                       <span className='px-1 text-[11px] text-slate-400'>
                         {district}
                       </span>
-
                     )}
 
                     {item.type === 'street' && (
-
                       <span className='rounded-md bg-blue-50 px-2 py-1 text-[11px] font-medium text-blue-600'>
                         거리가게
                       </span>
-
                     )}
 
                   </div>
@@ -554,36 +541,29 @@ const FavoritesPage = () => {
                 <div className='min-w-0 flex-1'>
 
                   <h2 className='wrap-anywhere text-base font-semibold leading-relaxed tracking-tight text-slate-900'>
-
                     {item.name}
-
                     {item.branch && ` ${item.branch}`}
-
                   </h2>
 
                   <p className='mt-1.5 wrap-anywhere text-sm leading-relaxed text-slate-500'>
-
                     {item.detail || '주소 정보 없음'}
-
                   </p>
 
                 </div>
 
-                <div className='mt-5 border-t border-slate-100 pt-3'>
+                <div className='mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3'>
 
                   <button
                     type='button'
                     disabled={!canViewMap}
                     onClick={() => onViewMap(item)}
-                    className='group flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg py-1.5 text-sm font-medium text-blue-600 transition hover:text-blue-800 disabled:cursor-not-allowed disabled:text-slate-300'
+                    className='group inline-flex cursor-pointer items-center gap-1.5 rounded-lg py-1.5 text-xs font-medium text-blue-600 transition hover:text-blue-800 disabled:cursor-not-allowed disabled:text-slate-300'
                   >
 
-                    <span className='flex items-center gap-2'>
+                    <MapPinIcon size={16} />
 
-                      <MapPinIcon />
-
+                    <span>
                       지도에서 보기
-
                     </span>
 
                     <span className='transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5'>
@@ -592,12 +572,15 @@ const FavoritesPage = () => {
 
                   </button>
 
+                  <DirectionButton
+                    spot={item}
+                    variant='compact'
+                  />
+
                 </div>
 
               </li>
-
             )
-
           })}
 
         </ul>
@@ -641,9 +624,7 @@ const FavoritesPage = () => {
       )}
 
     </div>
-
   )
-
 }
 
 export default FavoritesPage
